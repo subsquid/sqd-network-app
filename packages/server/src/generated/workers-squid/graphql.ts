@@ -1905,14 +1905,21 @@ export type ServedDataTimeseries = {
 export type Settings = {
   baseApr: Scalars['Float']['output'];
   bondAmount?: Maybe<Scalars['BigInt']['output']>;
+  budgetFactor?: Maybe<Scalars['Float']['output']>;
   contracts: Contracts;
   currentEpoch?: Maybe<Scalars['Int']['output']>;
   delegationLimitCoefficient: Scalars['Float']['output'];
+  delegatorTargetApr?: Maybe<Scalars['Float']['output']>;
   epochLength?: Maybe<Scalars['Int']['output']>;
+  fixedBudgetFirstToBlock?: Maybe<Scalars['Int']['output']>;
+  fixedBudgetPerYear?: Maybe<Scalars['BigInt']['output']>;
   id: Scalars['String']['output'];
   lockPeriod?: Maybe<Scalars['Int']['output']>;
   minimalWorkerVersion?: Maybe<Scalars['String']['output']>;
+  operatorTargetApr?: Maybe<Scalars['Float']['output']>;
   recommendedWorkerVersion?: Maybe<Scalars['String']['output']>;
+  rewardRule?: Maybe<Scalars['String']['output']>;
+  statsChunkCursor?: Maybe<Scalars['DateTime']['output']>;
   utilizedStake: Scalars['BigInt']['output'];
 };
 
@@ -2054,6 +2061,12 @@ export enum SettingsOrderByInput {
   RecommendedWorkerVersionDesc = 'recommendedWorkerVersion_DESC',
   RecommendedWorkerVersionDescNullsFirst = 'recommendedWorkerVersion_DESC_NULLS_FIRST',
   RecommendedWorkerVersionDescNullsLast = 'recommendedWorkerVersion_DESC_NULLS_LAST',
+  StatsChunkCursorAsc = 'statsChunkCursor_ASC',
+  StatsChunkCursorAscNullsFirst = 'statsChunkCursor_ASC_NULLS_FIRST',
+  StatsChunkCursorAscNullsLast = 'statsChunkCursor_ASC_NULLS_LAST',
+  StatsChunkCursorDesc = 'statsChunkCursor_DESC',
+  StatsChunkCursorDescNullsFirst = 'statsChunkCursor_DESC_NULLS_FIRST',
+  StatsChunkCursorDescNullsLast = 'statsChunkCursor_DESC_NULLS_LAST',
   UtilizedStakeAsc = 'utilizedStake_ASC',
   UtilizedStakeAscNullsFirst = 'utilizedStake_ASC_NULLS_FIRST',
   UtilizedStakeAscNullsLast = 'utilizedStake_ASC_NULLS_LAST',
@@ -2172,6 +2185,15 @@ export type SettingsWhereInput = {
   recommendedWorkerVersion_not_in?: InputMaybe<Array<Scalars['String']['input']>>;
   recommendedWorkerVersion_not_startsWith?: InputMaybe<Scalars['String']['input']>;
   recommendedWorkerVersion_startsWith?: InputMaybe<Scalars['String']['input']>;
+  statsChunkCursor_eq?: InputMaybe<Scalars['DateTime']['input']>;
+  statsChunkCursor_gt?: InputMaybe<Scalars['DateTime']['input']>;
+  statsChunkCursor_gte?: InputMaybe<Scalars['DateTime']['input']>;
+  statsChunkCursor_in?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  statsChunkCursor_isNull?: InputMaybe<Scalars['Boolean']['input']>;
+  statsChunkCursor_lt?: InputMaybe<Scalars['DateTime']['input']>;
+  statsChunkCursor_lte?: InputMaybe<Scalars['DateTime']['input']>;
+  statsChunkCursor_not_eq?: InputMaybe<Scalars['DateTime']['input']>;
+  statsChunkCursor_not_in?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   utilizedStake_eq?: InputMaybe<Scalars['BigInt']['input']>;
   utilizedStake_gt?: InputMaybe<Scalars['BigInt']['input']>;
   utilizedStake_gte?: InputMaybe<Scalars['BigInt']['input']>;
@@ -4682,7 +4704,15 @@ export type WorkerDelegationInfoQuery = {
     dTenure?: number | null;
     trafficWeight?: number | null;
   } | null;
-  settings: Array<{ utilizedStake: string; baseApr: number }>;
+  settings: Array<{
+    utilizedStake: string;
+    baseApr: number;
+    rewardRule?: string | null;
+    operatorTargetApr?: number | null;
+    delegatorTargetApr?: number | null;
+    fixedBudgetPerYear?: string | null;
+  }>;
+  workersSummary: { totalBond: string; totalDelegation: string };
 };
 
 export type MyDelegationsQueryVariables = Exact<{
@@ -5140,6 +5170,14 @@ export const WorkerDelegationInfoDocument = new TypedDocumentString(`
   settings(limit: 1) {
     utilizedStake
     baseApr
+    rewardRule
+    operatorTargetApr
+    delegatorTargetApr
+    fixedBudgetPerYear
+  }
+  workersSummary {
+    totalBond
+    totalDelegation
   }
 }
     `) as unknown as TypedDocumentString<

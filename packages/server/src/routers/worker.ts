@@ -160,6 +160,10 @@ export const workerRouter = router({
         WorkerDelegationInfoDocument,
         input,
       );
-      return { worker: data.workerById, info: data.settings[0] };
+      return {
+        worker: data.workerById,
+        info: data.settings[0],
+        networkStats: data.workersSummary,
+      };
     }),
 });

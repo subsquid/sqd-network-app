@@ -8,9 +8,12 @@
   },
   "scripts": {
     "build": "tsc",
+    "test": "tsx --test src/**/*.test.ts",
     "lint": "biome check src --fix"
   },
   "devDependencies": {
+    "@types/node": "^22.19.11",
+    "tsx": "^4",
     "typescript": "^5.9.3"
   }
 }
