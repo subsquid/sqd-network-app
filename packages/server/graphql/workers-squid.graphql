@@ -166,6 +166,14 @@ query workerDelegationInfo($workerId: String!) {
   settings(limit: 1) {
     utilizedStake
     baseApr
+    rewardRule
+    operatorTargetApr
+    delegatorTargetApr
+    fixedBudgetPerYear
+  }
+  workersSummary {
+    totalBond
+    totalDelegation
   }
 }
 

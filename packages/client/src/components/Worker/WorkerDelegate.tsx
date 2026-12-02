@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { dateFormat } from '@i18n';
 import { Alert, Button, Chip, Skeleton, Stack, Typography } from '@mui/material';
 import * as yup from '@schema';
+import { FIXED_BUDGET_REWARD_RULE, fixedBudgetAprAfterDelegation } from '@subsquid/common';
 import { useQuery } from '@tanstack/react-query';
 import BigNumber from 'bignumber.js';
 import { useFormik } from 'formik';
@@ -38,7 +39,7 @@ import { DAY_MS, L1_BLOCK_TIME_MS, nextDelegationLockEnd } from './delegationLoc
 export const EXPECTED_APR_TIP = (
   <span>
     An estimated delegation APR. The realized APR may differ significantly and depends on the worker
-    uptime and the total amount of SQD delegated to the worker, which may change over time.
+    uptime and the total amount of SQD delegated, which may change over time.
   </span>
 );
 
@@ -366,10 +367,12 @@ export function useExpectedAprAfterDelegation({
     trpc.worker.delegationInfo.queryOptions({ workerId: workerId || '' }, { enabled }),
   );
 
+  const isFixedBudget = rewardStats?.info?.rewardRule === FIXED_BUDGET_REWARD_RULE;
+
   const { data: capedStakeData, isPending: isCapedDelegationLoading } = useQuery(
     trpc.contract.capedStake.queryOptions(
       { workerId: workerId || '', amount, undelegate: undefined },
-      { enabled: enabled && !!workerId },
+      { enabled: enabled && !!workerId && !isFixedBudget },
     ),
   );
   const data = capedStakeData ?? {
@@ -387,8 +390,33 @@ export function useExpectedAprAfterDelegation({
       };
     }
 
-    const { worker, info } = rewardStats;
+    const { worker, info, networkStats } = rewardStats;
     if (!worker) return;
+
+    if (isFixedBudget) {
+      const { operatorTargetApr, delegatorTargetApr, fixedBudgetPerYear } = info;
+      if (operatorTargetApr == null || delegatorTargetApr == null || fixedBudgetPerYear == null) {
+        return;
+      }
+
+      const apr = fixedBudgetAprAfterDelegation({
+        operatorTargetApr,
+        delegatorTargetApr,
+        fixedBudgetPerYear: Number(fixedBudgetPerYear),
+        totalBond: Number(networkStats.totalBond),
+        totalDelegation: Number(networkStats.totalDelegation),
+        delegationChange: Number(amount),
+        bond: Number(worker.bond),
+        trafficWeight: worker.trafficWeight ?? 0,
+        liveness: worker.liveness ?? 0,
+        dTenure: worker.dTenure ?? 0,
+      });
+
+      return {
+        workerApr: apr.workerApr * 100,
+        stakerApr: apr.stakerApr * 100,
+      };
+    }
 
     const totalDelegation = BigNumber(worker.totalDelegation || 0);
     const bond = BigNumber(worker.bond || 0);
@@ -431,10 +459,13 @@ export function useExpectedAprAfterDelegation({
       workerApr,
       stakerApr,
     };
-  }, [amount, data.capedDelegation, rewardStats, workerStatus]);
+  }, [amount, data.capedDelegation, isFixedBudget, rewardStats, workerStatus]);
+
+  // The fixed-budget rule does not use the capped stake, and a disabled query stays pending.
+  const isCapedStakePending = !isFixedBudget && isCapedDelegationLoading;
 
   return {
     ...expectedApr,
-    isPending: isCapedDelegationLoading || isRewardStatsLoading,
+    isPending: isCapedStakePending || isRewardStatsLoading,
   };
 }
